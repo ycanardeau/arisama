@@ -47,6 +47,28 @@ public class MarriageCertificateTests
 	}
 
 	[Fact]
+	public void Create_WithUnderageWife_FailsWithNotMarriageable()
+	{
+		// The minimum marriageable age for females is 16.
+		var result = MarriageCertificate.Create(
+			new CreateCommand(Husband: TestPeople.Male(30), Wife: TestPeople.Female(15))
+		);
+
+		result.ErrorOrNull().Should().BeOfType<MarriageError.NotMarriageable>();
+	}
+
+	[Fact]
+	public void Create_WhenTheWifeIsMarried_FailsWithInvalidMaritalState()
+	{
+		var wife = TestPeople.Female(28);
+		TestCertificates.Marry(TestPeople.Male(30), wife);
+
+		var result = MarriageCertificate.Create(new CreateCommand(TestPeople.Male(40), wife));
+
+		result.ErrorOrNull().Should().BeOfType<MarriageError.InvalidMaritalState>();
+	}
+
+	[Fact]
 	public void Create_WithEligibleCouple_Succeeds()
 	{
 		var husband = TestPeople.Male(30);

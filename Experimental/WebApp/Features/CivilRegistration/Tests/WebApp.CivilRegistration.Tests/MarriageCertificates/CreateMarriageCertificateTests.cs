@@ -68,12 +68,17 @@ public class CreateMarriageCertificateTests
 		result.ErrorOrNull().Should().BeOfType<CreateMarriageCertificate.Error.NotFound>();
 	}
 
-	[Fact]
-	public async Task Handle_WithUnderageHusband_ReturnsTheReasonAndSavesNothing()
+	[Theory]
+	[InlineData(17, 28)]
+	[InlineData(30, 15)]
+	public async Task Handle_WhenOneIsUnderage_ReturnsTheReasonAndSavesNothing(
+		int husbandAge,
+		int wifeAge
+	)
 	{
 		var name = TestDb.NewName();
-		var husbandId = await TestDb.SeedPersonAsync(name, new Gender.Male(), 17);
-		var wifeId = await TestDb.SeedPersonAsync(name, new Gender.Female(), 28);
+		var husbandId = await TestDb.SeedPersonAsync(name, new Gender.Male(), husbandAge);
+		var wifeId = await TestDb.SeedPersonAsync(name, new Gender.Female(), wifeAge);
 
 		await using var context = TestDb.Create(name);
 		var handler = new CreateMarriageCertificate(context);

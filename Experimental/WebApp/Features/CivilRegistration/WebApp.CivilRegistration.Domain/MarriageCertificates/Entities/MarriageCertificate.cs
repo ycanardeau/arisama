@@ -23,7 +23,7 @@ internal class MarriageCertificate : Entity<MarriageCertificateId>
 			: !Wife.CanBeWife ? new MarriageError.IneligibleWife()
 			: Husband
 				.Marry(new MarryCommand(this, Wife))
-				.Map(x => Wife.Marry(new MarryCommand(this, Husband)))
+				.FlatMap(x => Wife.Marry(new MarryCommand(this, Husband)))
 				.Map(x => this);
 	}
 
