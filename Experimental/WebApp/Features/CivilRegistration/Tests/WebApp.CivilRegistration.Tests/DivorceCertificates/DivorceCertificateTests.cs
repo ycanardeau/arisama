@@ -32,6 +32,27 @@ public class DivorceCertificateTests
 			);
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void Create_WithAnEndedMarriage_FailsAndKeepsTheNewMarriage(bool hasWifeRemarried)
+	{
+		var husband = TestPeople.Male(30);
+		var wife = TestPeople.Female(28);
+		var endedMarriage = TestCertificates.Marry(husband, wife);
+		TestCertificates.Divorce(endedMarriage);
+		TestCertificates.Marry(husband, TestPeople.Female(25));
+		if (hasWifeRemarried)
+		{
+			TestCertificates.Marry(TestPeople.Male(35), wife);
+		}
+
+		var result = DivorceCertificate.Create(new CreateCommand(endedMarriage));
+
+		result.ErrorOrNull().Should().BeOfType<InvalidMaritalState>();
+		husband.MaritalStateMachine.CurrentState.Should().BeOfType<MaritalStatus.Married>();
+	}
+
 	[Fact]
 	public void Create_WhenAlreadyDivorced_FailsWithInvalidMaritalState()
 	{

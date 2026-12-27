@@ -111,12 +111,12 @@ public class MaritalStateMachineTests
 	[Fact]
 	public void Divorce_WhenMarried_BecomesDivorced()
 	{
-		var person = CreatePersonIn(nameof(MaritalStatus.Married));
+		var person = TestPeople.Male(30);
+		var marriage = TestCertificates.Marry(person, TestPeople.Female(28));
 		var version = person.MaritalStateMachine.Version.Value;
 
-		var result = person.Divorce(CreateDivorceCommand());
+		TestCertificates.Divorce(marriage);
 
-		result.ErrorOrNull().Should().BeNull();
 		AssertMoved<MaritalStatus.Divorced>(person, version);
 	}
 

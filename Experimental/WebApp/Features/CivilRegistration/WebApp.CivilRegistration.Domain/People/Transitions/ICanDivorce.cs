@@ -14,6 +14,15 @@ internal interface ICanDivorce
 		InvalidMaritalState
 	>.Execute(MaritalStateMachine stateMachine, DivorceCommand command)
 	{
+		// The certificate can be of an earlier marriage that has already ended.
+		if (
+			MarriageInformation.MarriageCertificateId
+			!= command.DivorceCertificate.MarriageCertificate.Id
+		)
+		{
+			return new InvalidMaritalState();
+		}
+
 		return new MaritalStatus.Divorced(
 			MarriageInformation,
 			DivorceInformation: new(

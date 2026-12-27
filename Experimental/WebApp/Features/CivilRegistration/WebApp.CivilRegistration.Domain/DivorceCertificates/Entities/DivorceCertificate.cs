@@ -18,7 +18,7 @@ internal class DivorceCertificate : Entity<DivorceCertificateId>
 	{
 		return MarriageCertificate
 			.Husband.Divorce(new DivorceCommand(this))
-			.Map(x => MarriageCertificate.Wife.Divorce(new DivorceCommand(this)))
+			.FlatMap(x => MarriageCertificate.Wife.Divorce(new DivorceCommand(this)))
 			.Map(x => this);
 	}
 
