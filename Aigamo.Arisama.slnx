@@ -18,6 +18,9 @@
     <Project Path="Experimental/WebApp/Features/CivilRegistration.Orleans/WebApp.CivilRegistration.Orleans/WebApp.CivilRegistration.Orleans.csproj" />
     <Project Path="Experimental/WebApp/Features/CivilRegistration.Orleans/WebApp.CivilRegistration.Orleans.Infrastructure/WebApp.CivilRegistration.Orleans.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Experimental/WebApp/Features/CivilRegistration.Orleans/Tests/">
+    <Project Path="Experimental/WebApp/Features/CivilRegistration.Orleans/Tests/WebApp.CivilRegistration.Orleans.Tests/WebApp.CivilRegistration.Orleans.Tests.csproj" />
+  </Folder>
   <Folder Name="/Experimental/WebApp/Features/CivilRegistration/">
     <Project Path="Experimental/WebApp/Features/CivilRegistration/WebApp.CivilRegistration/WebApp.CivilRegistration.csproj" />
     <Project Path="Experimental/WebApp/Features/CivilRegistration/WebApp.CivilRegistration.Domain/WebApp.CivilRegistration.Domain.csproj" />
@@ -26,6 +29,9 @@
   </Folder>
   <Folder Name="/Experimental/WebApp/Features/CivilRegistration/Tests/">
     <Project Path="Experimental/WebApp/Features/CivilRegistration/Tests/WebApp.CivilRegistration.Tests/WebApp.CivilRegistration.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Experimental/WebApp/Tests/">
+    <Project Path="Experimental/WebApp/Tests/WebApp.AspNetCore.Shared.Tests/WebApp.AspNetCore.Shared.Tests.csproj" />
   </Folder>
   <Folder Name="/Samples/">
     <Project Path="Samples/Alarm/Alarm.csproj" />

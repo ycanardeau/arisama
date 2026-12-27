@@ -6,6 +6,19 @@ namespace WebApp.CivilRegistration.Tests.People;
 public class CreatePersonTests
 {
 	[Fact]
+	public async Task Handle_WithFemale_PersistsFemale()
+	{
+		await using var context = TestDb.Create(TestDb.NewName());
+
+		await new CreatePerson(context).Handle(
+			new CreatePerson.Request(Age: new Age(28), Gender: ApiGender.Female),
+			CancellationToken.None
+		);
+
+		(await context.People.SingleAsync()).Gender.Should().BeOfType<Gender.Female>();
+	}
+
+	[Fact]
 	public async Task Handle_PersistsPersonAsSingle_AndReturnsId()
 	{
 		var name = TestDb.NewName();

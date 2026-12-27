@@ -59,4 +59,50 @@ public class MarriageCertificateTests
 		certificate.Husband.Should().BeSameAs(husband);
 		certificate.Wife.Should().BeSameAs(wife);
 	}
+
+	[Fact]
+	public void Create_WithEligibleCouple_MarriesThemToEachOther()
+	{
+		var husband = TestPeople.Male(30);
+		var wife = TestPeople.Female(28);
+
+		var certificate = TestCertificates.Marry(husband, wife);
+
+		husband
+			.MaritalStateMachine.CurrentState.Should()
+			.Be(
+				new MaritalStatus.Married(
+					new MarriageInformation(certificate.Id, MarriedAtAge: new(30), wife.Id)
+				)
+			);
+		wife.MaritalStateMachine.CurrentState.Should()
+			.Be(
+				new MaritalStatus.Married(
+					new MarriageInformation(certificate.Id, MarriedAtAge: new(28), husband.Id)
+				)
+			);
+	}
+
+	[Fact]
+	public void Create_AtTheMinimumAges_Succeeds()
+	{
+		var result = MarriageCertificate.Create(
+			new CreateCommand(Husband: TestPeople.Male(18), Wife: TestPeople.Female(16))
+		);
+
+		result.ErrorOrNull().Should().BeNull();
+	}
+
+	[Fact]
+	public void Create_WhenTheHusbandIsMarried_FailsAndLeavesTheWifeSingle()
+	{
+		var husband = TestPeople.Male(30);
+		TestCertificates.Marry(husband, TestPeople.Female(28));
+		var wife = TestPeople.Female(25);
+
+		var result = MarriageCertificate.Create(new CreateCommand(husband, wife));
+
+		result.ErrorOrNull().Should().BeOfType<MarriageError.InvalidMaritalState>();
+		wife.MaritalStateMachine.CurrentState.Should().BeOfType<MaritalStatus.Single>();
+	}
 }
