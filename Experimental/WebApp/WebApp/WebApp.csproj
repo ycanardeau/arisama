@@ -12,8 +12,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Modules\CivilRegistration.Orleans\WebApp.CivilRegistration.Orleans.Module\WebApp.CivilRegistration.Orleans.Module.csproj" />
-		<ProjectReference Include="..\Modules\CivilRegistration\WebApp.CivilRegistration.Module\WebApp.CivilRegistration.Module.csproj" />
+		<ProjectReference Include="..\Features\CivilRegistration.Orleans\WebApp.CivilRegistration.Orleans\WebApp.CivilRegistration.Orleans.csproj" />
+		<ProjectReference Include="..\Features\CivilRegistration\WebApp.CivilRegistration\WebApp.CivilRegistration.csproj" />
 		<ProjectReference Include="..\WebApp.ServiceDefaults\WebApp.ServiceDefaults.csproj" />
 	</ItemGroup>
 </Project>

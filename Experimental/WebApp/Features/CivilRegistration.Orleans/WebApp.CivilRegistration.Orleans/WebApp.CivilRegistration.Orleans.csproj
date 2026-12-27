@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\WebApp.AspNetCore.Shared\WebApp.AspNetCore.Shared.csproj" />
+		<ProjectReference Include="..\WebApp.CivilRegistration.Orleans.Infrastructure\WebApp.CivilRegistration.Orleans.Infrastructure.csproj" />
+		<ProjectReference
+			Include="..\..\..\WebApp.SourceGenerators\WebApp.SourceGenerators.csproj"
+			OutputItemType="Analyzer"
+			ReferenceOutputAssembly="false"
+		/>
+	</ItemGroup>
+</Project>

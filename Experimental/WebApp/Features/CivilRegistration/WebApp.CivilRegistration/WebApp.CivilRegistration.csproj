@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.EntityFrameworkCore" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\WebApp.AspNetCore.Shared\WebApp.AspNetCore.Shared.csproj" />
+		<ProjectReference Include="..\..\..\WebApp.Shared\WebApp.Shared.csproj" />
+		<ProjectReference Include="..\WebApp.CivilRegistration.Domain\WebApp.CivilRegistration.Domain.csproj" />
+		<ProjectReference Include="..\WebApp.CivilRegistration.Infrastructure\WebApp.CivilRegistration.Infrastructure.csproj" />
+		<ProjectReference
+			Include="..\..\..\WebApp.SourceGenerators\WebApp.SourceGenerators.csproj"
+			OutputItemType="Analyzer"
+			ReferenceOutputAssembly="false"
+		/>
+	</ItemGroup>
+</Project>

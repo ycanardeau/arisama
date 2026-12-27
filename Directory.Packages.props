@@ -3,28 +3,20 @@
 		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
 	</PropertyGroup>
 	<ItemGroup>
-		<PackageVersion Include="Aigamo.MatchGenerator" Version="0.0.0-preview026" />
+		<PackageVersion Include="Aigamo.MatchGenerator" Version="0.0.1-alpha.0" />
 		<PackageVersion Include="Aigamo.Results" Version="0.0.0-preview005" />
 		<PackageVersion Include="Aspire.Hosting.AppHost" Version="13.5.4" />
 		<PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.5.4" />
-		<PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.5.4" />
 		<PackageVersion Include="coverlet.collector" Version="10.0.1" />
 		<PackageVersion Include="FluentAssertions" Version="7.1.0" />
-		<PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
-		<PackageVersion Include="MediatR" Version="12.5.0" />
 		<PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
 		<PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
 		<PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.12" />
 		<PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.12" />
 		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.7.0" />
-		<PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.12" />
-		<PackageVersion
-			Include="Microsoft.Extensions.Configuration.EnvironmentVariables"
-			Version="10.0.12"
-		/>
 		<PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
 		<PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
-		<PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.12" />
 		<PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.12" />
 		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
 		<PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.12" />

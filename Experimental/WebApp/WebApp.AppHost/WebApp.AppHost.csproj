@@ -13,7 +13,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Modules\CivilRegistration\WebApp.CivilRegistration.MigrationService\WebApp.CivilRegistration.MigrationService.csproj" />
+		<ProjectReference Include="..\Features\CivilRegistration\WebApp.CivilRegistration.MigrationService\WebApp.CivilRegistration.MigrationService.csproj" />
 		<ProjectReference Include="..\WebApp\WebApp.csproj" />
 	</ItemGroup>
 </Project>

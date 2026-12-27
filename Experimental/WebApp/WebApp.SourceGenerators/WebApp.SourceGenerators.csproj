@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>netstandard2.0</TargetFramework>
+		<LangVersion>latest</LangVersion>
+		<ImplicitUsings>disable</ImplicitUsings>
+		<EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+		<IsRoslynComponent>true</IsRoslynComponent>
+	</PropertyGroup>
+
+	<!-- Directory.Build.props adds these to every project; a generator runs inside the compiler and needs neither. -->
+	<ItemGroup>
+		<PackageReference Remove="Aigamo.MatchGenerator" />
+		<PackageReference Remove="Aigamo.Results" />
+		<Using Remove="Aigamo.MatchGenerator" />
+		<Using Remove="Aigamo.Results" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+	</ItemGroup>
+</Project>
