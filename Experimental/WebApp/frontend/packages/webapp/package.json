@@ -1,0 +1,48 @@
+{
+	"name": "webapp",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"lint": "eslint .",
+		"build": "tsc -b && vite build",
+		"preview": "vite preview"
+	},
+	"dependencies": {
+		"@elastic/datemath": "catalog:",
+		"@elastic/eui": "catalog:",
+		"@emotion/cache": "catalog:",
+		"@emotion/css": "catalog:",
+		"@emotion/react": "catalog:",
+		"mobx": "catalog:",
+		"mobx-react-lite": "catalog:",
+		"moment": "catalog:",
+		"prop-types": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"react-router-dom": "catalog:"
+	},
+	"devDependencies": {
+		"@eslint/compat": "catalog:",
+		"@eslint/eslintrc": "catalog:",
+		"@trivago/prettier-plugin-sort-imports": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@typescript-eslint/eslint-plugin": "catalog:",
+		"@typescript-eslint/parser": "catalog:",
+		"@typescript/typescript6": "catalog:",
+		"@vitejs/plugin-react": "catalog:",
+		"eslint": "catalog:",
+		"eslint-config-prettier": "catalog:",
+		"eslint-import-resolver-typescript": "catalog:",
+		"eslint-plugin-boundaries": "catalog:",
+		"eslint-plugin-import": "catalog:",
+		"eslint-plugin-prettier": "catalog:",
+		"prettier": "catalog:",
+		"typescript": "catalog:",
+		"utility-types": "catalog:",
+		"vite": "catalog:"
+	}
+}
