@@ -27,6 +27,7 @@ public class CivilRegistrationFeatureTests
 				"POST /civil-registration/people",
 				"GET /civil-registration/people",
 				"GET /civil-registration/people/{id}",
+				"GET /civil-registration/people/{id}/events",
 				"GET /civil-registration/people/{id}/marital-status",
 				"POST /civil-registration/marriage-certificates",
 				"POST /civil-registration/divorce-certificates",

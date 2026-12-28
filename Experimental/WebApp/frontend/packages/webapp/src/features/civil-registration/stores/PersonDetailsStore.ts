@@ -1,8 +1,10 @@
 import {
 	type ApiResult,
 	type Person,
+	type PersonEvents,
 	type ProblemDetails,
 	listPeople,
+	listPersonEvents,
 	registerDeath,
 	registerDivorce,
 	registerMarriage,
@@ -19,6 +21,9 @@ const adultAge = 18;
 export class PersonDetailsStore {
 	// Everyone, to name spouses and to choose whom to marry.
 	people: Person[] = [];
+	events: ApiResult<PersonEvents> | undefined = undefined;
+	// The rows of the history whose event is shown.
+	openEvents = new Set<number>();
 	form: CertificateFormStore | undefined = undefined;
 	problem: ProblemDetails | undefined = undefined;
 	busy = false;
@@ -124,6 +129,12 @@ export class PersonDetailsStore {
 		);
 	}
 
+	toggleEvent(index: number): void {
+		if (!this.openEvents.delete(index)) {
+			this.openEvents.add(index);
+		}
+	}
+
 	open(kind: CertificateKind): void {
 		this.form = new CertificateFormStore(kind, this.minorChildren);
 		this.problem = undefined;
@@ -135,8 +146,12 @@ export class PersonDetailsStore {
 	}
 
 	async load(): Promise<void> {
-		const result = await listPeople();
+		const [result, events] = await Promise.all([
+			listPeople(),
+			listPersonEvents(this.id),
+		]);
 		runInAction(() => {
+			this.events = events;
 			if (result.ok) {
 				this.people = result.value.people;
 				if (this.person === undefined) {

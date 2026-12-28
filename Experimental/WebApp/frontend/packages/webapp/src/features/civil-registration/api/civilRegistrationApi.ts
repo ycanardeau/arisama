@@ -115,6 +115,18 @@ const send = async <T>(
 export const listPeople = (): Promise<ApiResult<{ people: Person[] }>> =>
 	send('GET', '/people');
 
+// An event in the JSON it is stored in, to look at and not to work with.
+export type StoredEvent = Record<string, unknown>;
+
+export interface PersonEvents {
+	// Oldest first, one for each status in the person's history.
+	events: StoredEvent[];
+}
+
+export const listPersonEvents = (
+	id: string,
+): Promise<ApiResult<PersonEvents>> => send('GET', `/people/${id}/events`);
+
 export interface Created {
 	id: string;
 }

@@ -42,6 +42,12 @@ internal static class PersistenceJson
 		return JsonSerializer.Serialize(value, s_options);
 	}
 
+	/// <summary>The same JSON as <see cref="Serialize"/>, to be put in another.</summary>
+	public static JsonElement SerializeToElement<T>(T value)
+	{
+		return JsonSerializer.SerializeToElement(value, s_options);
+	}
+
 	public static T Deserialize<T>(string json)
 		where T : class
 	{

@@ -1,4 +1,8 @@
-import { type MaritalStatus } from '@/features/civil-registration/api/civilRegistrationApi';
+import {
+	type ApiResult,
+	type MaritalStatus,
+	type PersonEvents,
+} from '@/features/civil-registration/api/civilRegistrationApi';
 import { CertificateItems } from '@/features/civil-registration/components/CertificateItems';
 import { CertificatePanel } from '@/features/civil-registration/components/CertificatePanel';
 import { MaritalStatusBadge } from '@/features/civil-registration/components/MaritalStatusBadge';
@@ -8,6 +12,7 @@ import {
 	EuiBasicTable,
 	type EuiBasicTableColumn,
 	EuiButtonEmpty,
+	EuiCodeBlock,
 	EuiLink,
 	EuiSpacer,
 	EuiText,
@@ -22,13 +27,38 @@ interface HistoryItem {
 	status: MaritalStatus;
 }
 
+interface EventJsonProps {
+	events: ApiResult<PersonEvents>;
+	// Counted from 1, as in the history.
+	index: number;
+}
+
+const EventJson = ({ events, index }: EventJsonProps): React.ReactElement => {
+	return (
+		<div style={{ width: '100%' }}>
+			{events.ok ? (
+				<EuiCodeBlock
+					language="json"
+					fontSize="s"
+					paddingSize="m"
+					isCopyable
+				>
+					{JSON.stringify(events.value.events[index - 1], null, 2)}
+				</EuiCodeBlock>
+			) : (
+				<ProblemCallOut problem={events.problem} />
+			)}
+		</div>
+	);
+};
+
 interface PersonDetailsProps {
 	store: PersonDetailsStore;
 }
 
 const PersonDetails = observer(
 	({ store }: PersonDetailsProps): React.ReactElement => {
-		const { person } = store;
+		const { events, person } = store;
 
 		if (person === undefined) {
 			return store.problem ? (
@@ -65,12 +95,40 @@ const PersonDetails = observer(
 					/>
 				),
 			},
+			{
+				name: 'Event' /* LOC */,
+				width: '100px',
+				render: (item: HistoryItem): React.ReactNode => {
+					const isOpen = store.openEvents.has(item.index);
+					return (
+						<EuiButtonEmpty
+							size="xs"
+							flush="left"
+							iconType={isOpen ? 'arrowDown' : 'arrowRight'}
+							aria-expanded={isOpen}
+							aria-label={`JSON of event ${item.index}` /* LOC */}
+							onClick={(): void => store.toggleEvent(item.index)}
+						>
+							JSON
+						</EuiButtonEmpty>
+					);
+				},
+			},
 		];
 
 		// Newest first, numbered from the first status.
 		const history = person.history
 			.map((status, index) => ({ index: index + 1, status: status }))
 			.reverse();
+
+		const eventsByIndex = Object.fromEntries(
+			events === undefined
+				? []
+				: [...store.openEvents].map((index) => [
+						index,
+						<EventJson key={index} events={events} index={index} />,
+					]),
+		);
 
 		return (
 			<>
@@ -113,6 +171,7 @@ const PersonDetails = observer(
 					items={history}
 					itemId="index"
 					columns={historyColumns}
+					itemIdToExpandedRowMap={eventsByIndex}
 				/>
 			</>
 		);
