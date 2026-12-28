@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-	<Sdk Name="Aspire.AppHost.Sdk" Version="13.5.4" />
+	<Sdk Name="Aspire.AppHost.Sdk" Version="13.6.5" />
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
@@ -11,6 +11,8 @@
 		<PackageReference Include="Aspire.Hosting.AppHost" />
 		<PackageReference Include="Aspire.Hosting.JavaScript" />
 		<PackageReference Include="Aspire.Hosting.PostgreSQL" />
+		<!-- Aspire.Hosting brings in 16.3.0, which has a known vulnerability (GHSA-r5w3-c3gf-w53h). -->
+		<PackageReference Include="YamlDotNet" />
 	</ItemGroup>
 
 	<ItemGroup>
