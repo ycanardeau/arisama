@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace WebApp.CivilRegistration.Domain.MarriageCertificates.Errors;
 
 /// <summary>Why two people cannot marry.</summary>
@@ -23,4 +25,11 @@ internal closed record MarriageError
 
 	/// <summary>The requested transition is not valid from the current marital state.</summary>
 	public sealed record InvalidMaritalState : MarriageError;
+
+	/// <summary>A marriage needs this many witnesses.</summary>
+	public sealed record NotEnoughWitnesses(int Required) : MarriageError;
+
+	/// <summary>Some of the witnesses cannot be one.</summary>
+	public sealed record IneligibleWitnesses(ImmutableArray<IneligibleWitness> Witnesses)
+		: MarriageError;
 }

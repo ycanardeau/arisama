@@ -18,91 +18,42 @@ namespace WebApp.CivilRegistration.MigrationService.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("WebApp_CivilRegistration")
-                .HasAnnotation("ProductVersion", "9.0.10")
+                .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("WebApp.CivilRegistration.Domain.DeathCertificates.Entities.DeathCertificate", b =>
+            modelBuilder.Entity("WebApp.CivilRegistration.Infrastructure.Persistence.Rows.EventRow", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Sequence"));
+
+                    b.Property<Guid?>("CertificateId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("DeceasedId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("WidowedId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DeceasedId");
-
-                    b.HasIndex("WidowedId");
-
-                    b.ToTable("DeathCertificates", "WebApp_CivilRegistration");
-                });
-
-            modelBuilder.Entity("WebApp.CivilRegistration.Domain.DivorceCertificates.Entities.DivorceCertificate", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("MarriageCertificateId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("MarriageCertificateId");
-
-                    b.ToTable("DivorceCertificates", "WebApp_CivilRegistration");
-                });
-
-            modelBuilder.Entity("WebApp.CivilRegistration.Domain.MarriageCertificates.Entities.MarriageCertificate", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("HusbandId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("WifeId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("HusbandId");
-
-                    b.HasIndex("WifeId");
-
-                    b.ToTable("MarriageCertificates", "WebApp_CivilRegistration");
-                });
-
-            modelBuilder.Entity("WebApp.CivilRegistration.Domain.People.Entities.MaritalStateMachine", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("PersonId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("States")
+                    b.Property<string>("Event")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("jsonb");
 
-                    b.Property<int>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("integer");
+                    b.PrimitiveCollection<Guid[]>("PersonIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
 
-                    b.HasKey("Id");
+                    b.HasKey("Sequence");
 
-                    b.HasIndex("PersonId")
-                        .IsUnique();
+                    b.HasIndex("CertificateId");
 
-                    b.ToTable("MaritalStateMachines", "WebApp_CivilRegistration");
+                    b.HasIndex("PersonIds");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("PersonIds"), "gin");
+
+                    b.ToTable("Events", "WebApp_CivilRegistration");
                 });
 
-            modelBuilder.Entity("WebApp.CivilRegistration.Domain.People.Entities.Person", b =>
+            modelBuilder.Entity("WebApp.CivilRegistration.Infrastructure.Persistence.Rows.PersonRow", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -115,73 +66,26 @@ namespace WebApp.CivilRegistration.MigrationService.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<string>("MaritalStatus")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ParentsMarriageCertificateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
+                    b.HasIndex("ParentsMarriageCertificateId");
+
                     b.ToTable("People", "WebApp_CivilRegistration");
-                });
-
-            modelBuilder.Entity("WebApp.CivilRegistration.Domain.DeathCertificates.Entities.DeathCertificate", b =>
-                {
-                    b.HasOne("WebApp.CivilRegistration.Domain.People.Entities.Person", "Deceased")
-                        .WithMany()
-                        .HasForeignKey("DeceasedId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("WebApp.CivilRegistration.Domain.People.Entities.Person", "Widowed")
-                        .WithMany()
-                        .HasForeignKey("WidowedId");
-
-                    b.Navigation("Deceased");
-
-                    b.Navigation("Widowed");
-                });
-
-            modelBuilder.Entity("WebApp.CivilRegistration.Domain.DivorceCertificates.Entities.DivorceCertificate", b =>
-                {
-                    b.HasOne("WebApp.CivilRegistration.Domain.MarriageCertificates.Entities.MarriageCertificate", "MarriageCertificate")
-                        .WithMany()
-                        .HasForeignKey("MarriageCertificateId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("MarriageCertificate");
-                });
-
-            modelBuilder.Entity("WebApp.CivilRegistration.Domain.MarriageCertificates.Entities.MarriageCertificate", b =>
-                {
-                    b.HasOne("WebApp.CivilRegistration.Domain.People.Entities.Person", "Husband")
-                        .WithMany()
-                        .HasForeignKey("HusbandId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("WebApp.CivilRegistration.Domain.People.Entities.Person", "Wife")
-                        .WithMany()
-                        .HasForeignKey("WifeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Husband");
-
-                    b.Navigation("Wife");
-                });
-
-            modelBuilder.Entity("WebApp.CivilRegistration.Domain.People.Entities.MaritalStateMachine", b =>
-                {
-                    b.HasOne("WebApp.CivilRegistration.Domain.People.Entities.Person", "Person")
-                        .WithOne("MaritalStateMachine")
-                        .HasForeignKey("WebApp.CivilRegistration.Domain.People.Entities.MaritalStateMachine", "PersonId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Person");
-                });
-
-            modelBuilder.Entity("WebApp.CivilRegistration.Domain.People.Entities.Person", b =>
-                {
-                    b.Navigation("MaritalStateMachine")
-                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

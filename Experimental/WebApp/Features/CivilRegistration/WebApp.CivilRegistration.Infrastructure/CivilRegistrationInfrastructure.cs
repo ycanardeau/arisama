@@ -29,5 +29,6 @@ internal static class CivilRegistrationInfrastructure
 				}
 			);
 		});
+		builder.Services.AddScoped<CivilRegistrationRegistry>();
 	}
 }

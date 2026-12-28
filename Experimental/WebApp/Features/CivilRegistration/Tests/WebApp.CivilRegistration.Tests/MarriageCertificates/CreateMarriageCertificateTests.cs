@@ -1,71 +1,68 @@
-using Microsoft.EntityFrameworkCore;
 using WebApp.CivilRegistration.Domain.MarriageCertificates.Errors;
+using WebApp.CivilRegistration.Domain.MarriageCertificates.ValueObjects;
+using WebApp.CivilRegistration.Infrastructure.Persistence;
 using WebApp.CivilRegistration.MarriageCertificates;
+using WebApp.CivilRegistration.People;
 
 namespace WebApp.CivilRegistration.Tests.MarriageCertificates;
 
 public class CreateMarriageCertificateTests
 {
-	[Fact]
-	public async Task Handle_WhenHusbandDoesNotExist_ReturnsNotFound()
+	private static async Task<
+		Result<CreateMarriageCertificate.Response, CreateMarriageCertificate.Error>
+	> HandleAsync(string name, CreateMarriageCertificate.Request request)
 	{
-		var name = TestDb.NewName();
-		var wifeId = await TestDb.SeedPersonAsync(name, new Gender.Female(), 28);
-
 		await using var context = TestDb.Create(name);
-		var handler = new CreateMarriageCertificate(context);
-
-		var result = await handler.Handle(
-			new CreateMarriageCertificate.Request(
-				HusbandId: PersonId.CreateVersion7(),
-				WifeId: wifeId
-			),
+		return await new CreateMarriageCertificate(new CivilRegistrationRegistry(context)).Handle(
+			request,
 			CancellationToken.None
 		);
+	}
 
-		result.ErrorOrNull().Should().BeOfType<CreateMarriageCertificate.Error.NotFound>();
+	private static CreateMarriageCertificate.Request Marry(
+		PersonId husbandId,
+		PersonId wifeId,
+		params PersonId?[] witnessIds
+	)
+	{
+		return new(husbandId, wifeId, Spouse.Husband, witnessIds);
 	}
 
 	[Fact]
-	public async Task Handle_WithEligibleCouple_PersistsCertificate()
+	public async Task Handle_WithEligibleCouple_MarriesBoth()
 	{
 		var name = TestDb.NewName();
-		var husbandId = await TestDb.SeedPersonAsync(name, new Gender.Male(), 30);
-		var wifeId = await TestDb.SeedPersonAsync(name, new Gender.Female(), 28);
+		var husbandId = await TestDb.SeedPersonAsync(name, ApiGender.Male, 30);
+		var wifeId = await TestDb.SeedPersonAsync(name, ApiGender.Female, 28);
 
-		await using var context = TestDb.Create(name);
-		var handler = new CreateMarriageCertificate(context);
+		var witnessIds = await TestDb.SeedWitnessesAsync(name);
 
-		var result = await handler.Handle(
-			new CreateMarriageCertificate.Request(husbandId, wifeId),
-			CancellationToken.None
-		);
+		var result = await HandleAsync(name, Marry(husbandId, wifeId, witnessIds));
 
-		result.ErrorOrNull().Should().BeNull();
-		(await context.MarriageCertificates.CountAsync()).Should().Be(1);
-		(await TestDb.GetCurrentStateAsync(name, husbandId))
+		var id = new MarriageCertificateId(result.ValueOrThrow().Id);
+		(await TestDb.GetStatusAsync(name, husbandId))
 			.Should()
-			.BeOfType<MaritalStatus.Married>();
-		(await TestDb.GetCurrentStateAsync(name, wifeId))
+			.Be(new MaritalStatus.Married(id, wifeId));
+		(await TestDb.GetStatusAsync(name, wifeId))
 			.Should()
-			.BeOfType<MaritalStatus.Married>();
+			.Be(new MaritalStatus.Married(id, husbandId));
 	}
 
 	[Fact]
-	public async Task Handle_WhenWifeDoesNotExist_ReturnsNotFound()
+	public async Task Handle_WhenOneDoesNotExist_ReturnsNotFound()
 	{
 		var name = TestDb.NewName();
-		var husbandId = await TestDb.SeedPersonAsync(name, new Gender.Male(), 30);
+		var husbandId = await TestDb.SeedPersonAsync(name, ApiGender.Male, 30);
+		var wifeId = await TestDb.SeedPersonAsync(name, ApiGender.Female, 28);
 
-		await using var context = TestDb.Create(name);
-		var handler = new CreateMarriageCertificate(context);
-
-		var result = await handler.Handle(
-			new CreateMarriageCertificate.Request(husbandId, WifeId: PersonId.CreateVersion7()),
-			CancellationToken.None
-		);
-
-		result.ErrorOrNull().Should().BeOfType<CreateMarriageCertificate.Error.NotFound>();
+		(await HandleAsync(name, Marry(husbandId, PersonId.CreateVersion7())))
+			.ErrorOrNull()
+			.Should()
+			.BeOfType<CreateMarriageCertificate.Error.NotFound>();
+		(await HandleAsync(name, Marry(PersonId.CreateVersion7(), wifeId)))
+			.ErrorOrNull()
+			.Should()
+			.BeOfType<CreateMarriageCertificate.Error.NotFound>();
 	}
 
 	[Theory]
@@ -77,25 +74,102 @@ public class CreateMarriageCertificateTests
 	)
 	{
 		var name = TestDb.NewName();
-		var husbandId = await TestDb.SeedPersonAsync(name, new Gender.Male(), husbandAge);
-		var wifeId = await TestDb.SeedPersonAsync(name, new Gender.Female(), wifeAge);
+		var husbandId = await TestDb.SeedPersonAsync(name, ApiGender.Male, husbandAge);
+		var wifeId = await TestDb.SeedPersonAsync(name, ApiGender.Female, wifeAge);
 
-		await using var context = TestDb.Create(name);
-		var handler = new CreateMarriageCertificate(context);
-
-		var result = await handler.Handle(
-			new CreateMarriageCertificate.Request(husbandId, wifeId),
-			CancellationToken.None
-		);
+		var result = await HandleAsync(name, Marry(husbandId, wifeId));
 
 		result
 			.ErrorOrNull()
 			.Should()
 			.Be(new CreateMarriageCertificate.Error.Marriage(new MarriageError.NotMarriageable()));
-		(await context.MarriageCertificates.CountAsync()).Should().Be(0);
-		(await TestDb.GetCurrentStateAsync(name, husbandId))
+		(await TestDb.CountEventsAsync(name)).Should().Be(2);
+		(await TestDb.GetStatusAsync(name, husbandId)).Should().Be(new MaritalStatus.Single());
+		(await TestDb.GetStatusAsync(name, wifeId)).Should().Be(new MaritalStatus.Single());
+	}
+
+	[Fact]
+	public async Task Handle_WithMissingItems_ReportsEach()
+	{
+		var request = Marry(PersonId.CreateVersion7(), PersonId.CreateVersion7());
+
+		var result = await HandleAsync(
+			TestDb.NewName(),
+			request with
+			{
+				SurnameOf = null,
+				WitnessIds = [PersonId.CreateVersion7(), null],
+			}
+		);
+
+		result
+			.ErrorOrNull()
 			.Should()
-			.BeOfType<MaritalStatus.Single>();
-		(await TestDb.GetCurrentStateAsync(name, wifeId)).Should().BeOfType<MaritalStatus.Single>();
+			.BeOfType<CreateMarriageCertificate.Error.InvalidItems>()
+			.Which.ItemErrors.Keys.Should()
+			.BeEquivalentTo("surnameOf", "witnessIds[1]");
+	}
+
+	[Fact]
+	public async Task Handle_WithTooFewWitnesses_ReportsTheWitnesses()
+	{
+		var name = TestDb.NewName();
+		var husbandId = await TestDb.SeedPersonAsync(name, ApiGender.Male, 30);
+		var wifeId = await TestDb.SeedPersonAsync(name, ApiGender.Female, 28);
+
+		var result = await HandleAsync(name, Marry(husbandId, wifeId));
+
+		result
+			.ErrorOrNull()
+			.Should()
+			.BeOfType<CreateMarriageCertificate.Error.Marriage>()
+			.Which.ItemErrors.Should()
+			.ContainKey("witnessIds")
+			.WhoseValue.Should()
+			.Equal("At least 2 witnesses are required.");
+	}
+
+	[Fact]
+	public async Task Handle_WithIneligibleWitnesses_ReportsEach()
+	{
+		var name = TestDb.NewName();
+		var husbandId = await TestDb.SeedPersonAsync(name, ApiGender.Male, 30);
+		var wifeId = await TestDb.SeedPersonAsync(name, ApiGender.Female, 28);
+		var minorId = await TestDb.SeedPersonAsync(name, ApiGender.Male, 17);
+		var adultId = await TestDb.SeedPersonAsync(name, ApiGender.Male, 18);
+
+		var result = await HandleAsync(
+			name,
+			Marry(husbandId, wifeId, adultId, minorId, adultId, wifeId)
+		);
+
+		result
+			.ErrorOrNull()
+			.Should()
+			.BeOfType<CreateMarriageCertificate.Error.Marriage>()
+			.Which.ItemErrors.Should()
+			.BeEquivalentTo(
+				new Dictionary<string, string[]>
+				{
+					["witnessIds[1]"] = ["A witness must be 18 or older."],
+					["witnessIds[2]"] = ["Already a witness."],
+					["witnessIds[3]"] = ["One of the couple cannot be a witness."],
+				}
+			);
+	}
+
+	[Fact]
+	public async Task Handle_WhenAWitnessDoesNotExist_ReturnsNotFound()
+	{
+		var name = TestDb.NewName();
+		var husbandId = await TestDb.SeedPersonAsync(name, ApiGender.Male, 30);
+		var wifeId = await TestDb.SeedPersonAsync(name, ApiGender.Female, 28);
+
+		var result = await HandleAsync(
+			name,
+			Marry(husbandId, wifeId, husbandId, PersonId.CreateVersion7())
+		);
+
+		result.ErrorOrNull().Should().BeOfType<CreateMarriageCertificate.Error.NotFound>();
 	}
 }

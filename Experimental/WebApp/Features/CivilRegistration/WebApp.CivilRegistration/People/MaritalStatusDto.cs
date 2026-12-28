@@ -1,62 +1,51 @@
 using System.Text.Json.Serialization;
+using WebApp.CivilRegistration.Domain.DivorceCertificates.ValueObjects;
+using WebApp.CivilRegistration.Domain.MarriageCertificates.ValueObjects;
 using WebApp.CivilRegistration.Domain.People.ValueObjects;
+using WebApp.CivilRegistration.Domain.Registrations;
 
 namespace WebApp.CivilRegistration.People;
 
-internal sealed record MarriageInformationDto(
-	Guid MarriageCertificateId,
-	int MarriedAtAge,
-	Guid MarriedWithId
-)
+internal sealed record WitnessDto(Guid PersonId, string Name, int Age)
 {
-	public static MarriageInformationDto From(MarriageInformation value)
+	public static WitnessDto From(Witness value)
 	{
-		return new MarriageInformationDto(
-			MarriageCertificateId: value.MarriageCertificateId.Value,
-			MarriedAtAge: value.MarriedAtAge.Value,
-			MarriedWithId: value.MarriedWithId.Value
+		return new WitnessDto(
+			PersonId: value.PersonId.Value,
+			Name: value.Name,
+			Age: value.Age.Value
 		);
 	}
 }
 
-internal sealed record DivorceInformationDto(
-	Guid DivorceCertificateId,
-	int DivorcedAtAge,
-	Guid DivorcedFromId
-)
+internal sealed record CustodyDto(Guid ChildId, CustodyHolder Holder)
 {
-	public static DivorceInformationDto From(DivorceInformation value)
+	public static CustodyDto From(Custody value)
 	{
-		return new DivorceInformationDto(
-			DivorceCertificateId: value.DivorceCertificateId.Value,
-			DivorcedAtAge: value.DivorcedAtAge.Value,
-			DivorcedFromId: value.DivorcedFromId.Value
+		return new CustodyDto(ChildId: value.ChildId.Value, Holder: value.Holder);
+	}
+}
+
+[JsonDerivedType(typeof(Agreement), typeDiscriminator: nameof(Agreement))]
+[JsonDerivedType(typeof(Judgment), typeDiscriminator: nameof(Judgment))]
+internal closed record DivorceGroundDto
+{
+	private DivorceGroundDto() { }
+
+	public sealed record Agreement(WitnessDto[] Witnesses) : DivorceGroundDto;
+
+	public sealed record Judgment(DateOnly FinalizedOn) : DivorceGroundDto;
+
+	public static DivorceGroundDto From(DivorceGround value)
+	{
+		return value.Match<DivorceGroundDto>(
+			Agreement: x => new Agreement(Witnesses: [.. x.Witnesses.Select(WitnessDto.From)]),
+			Judgment: x => new Judgment(FinalizedOn: x.FinalizedOn)
 		);
 	}
 }
 
-internal sealed record WidowhoodInformationDto(int WidowedAtAge, Guid WidowedFromId)
-{
-	public static WidowhoodInformationDto From(WidowhoodInformation value)
-	{
-		return new WidowhoodInformationDto(
-			WidowedAtAge: value.WidowedAtAge.Value,
-			WidowedFromId: value.WidowedFromId.Value
-		);
-	}
-}
-
-internal sealed record DeathInformationDto(Guid DeathCertificateId, int DeceasedAtAge)
-{
-	public static DeathInformationDto From(DeathInformation value)
-	{
-		return new DeathInformationDto(
-			DeathCertificateId: value.DeathCertificateId.Value,
-			DeceasedAtAge: value.DeceasedAtAge.Value
-		);
-	}
-}
-
+/// <summary>A status with how the person got there: what the certificate said.</summary>
 [JsonDerivedType(typeof(Single), typeDiscriminator: nameof(Single))]
 [JsonDerivedType(typeof(Married), typeDiscriminator: nameof(Married))]
 [JsonDerivedType(typeof(Divorced), typeDiscriminator: nameof(Divorced))]
@@ -66,39 +55,74 @@ internal closed record MaritalStatusDto
 {
 	private MaritalStatusDto() { }
 
-	public sealed record Single() : MaritalStatusDto;
+	public sealed record Single : MaritalStatusDto;
 
-	public sealed record Married(MarriageInformationDto MarriageInformation) : MaritalStatusDto;
+	public sealed record Married(
+		Guid MarriageCertificateId,
+		int AtAge,
+		Guid SpouseId,
+		Spouse SurnameOf,
+		WitnessDto[] Witnesses
+	) : MaritalStatusDto;
 
 	public sealed record Divorced(
-		MarriageInformationDto MarriageInformation,
-		DivorceInformationDto DivorceInformation
+		Guid DivorceCertificateId,
+		Guid MarriageCertificateId,
+		int AtAge,
+		Guid SpouseId,
+		DivorceGroundDto Ground,
+		CustodyDto[] Custody
 	) : MaritalStatusDto;
 
 	public sealed record Widowed(
-		MarriageInformationDto MarriageInformation,
-		WidowhoodInformationDto WidowhoodInformation
+		Guid DeathCertificateId,
+		Guid MarriageCertificateId,
+		int AtAge,
+		Guid SpouseId
 	) : MaritalStatusDto;
 
-	public sealed record Deceased(DeathInformationDto DeathInformation) : MaritalStatusDto;
+	public sealed record Deceased(Guid DeathCertificateId, int AtAge, DateOnly DiedOn, string Place)
+		: MaritalStatusDto;
 
-	public static MaritalStatusDto From(MaritalStatus value)
+	/// <summary>The status that an event led to for one of the people it is about.</summary>
+	public static MaritalStatusDto From(CivilRegistrationEvent value, PersonId personId)
 	{
 		return value.Match<MaritalStatusDto>(
-			Single: _ => new Single(),
-			Married: x => new Married(
-				MarriageInformation: MarriageInformationDto.From(x.MarriageInformation)
-			),
-			Divorced: x => new Divorced(
-				MarriageInformation: MarriageInformationDto.From(x.MarriageInformation),
-				DivorceInformation: DivorceInformationDto.From(x.DivorceInformation)
+			PersonRegistered: _ => new Single(),
+			Married: x =>
+			{
+				var isHusband = x.HusbandId == personId;
+				return new Married(
+					MarriageCertificateId: x.CertificateId.Value,
+					AtAge: (isHusband ? x.HusbandAge : x.WifeAge).Value,
+					SpouseId: (isHusband ? x.WifeId : x.HusbandId).Value,
+					SurnameOf: x.SurnameOf,
+					Witnesses: [.. x.Witnesses.Select(WitnessDto.From)]
+				);
+			},
+			Divorced: x =>
+			{
+				var isHusband = x.HusbandId == personId;
+				return new Divorced(
+					DivorceCertificateId: x.CertificateId.Value,
+					MarriageCertificateId: x.MarriageCertificateId.Value,
+					AtAge: (isHusband ? x.HusbandAge : x.WifeAge).Value,
+					SpouseId: (isHusband ? x.WifeId : x.HusbandId).Value,
+					Ground: DivorceGroundDto.From(x.Ground),
+					Custody: [.. x.Custody.Select(CustodyDto.From)]
+				);
+			},
+			Died: x => new Deceased(
+				DeathCertificateId: x.CertificateId.Value,
+				AtAge: x.Age.Value,
+				DiedOn: x.DiedOn,
+				Place: x.Place
 			),
 			Widowed: x => new Widowed(
-				MarriageInformation: MarriageInformationDto.From(x.MarriageInformation),
-				WidowhoodInformation: WidowhoodInformationDto.From(x.WidowhoodInformation)
-			),
-			Deceased: x => new Deceased(
-				DeathInformation: DeathInformationDto.From(x.DeathInformation)
+				DeathCertificateId: x.DeathCertificateId.Value,
+				MarriageCertificateId: x.MarriageCertificateId.Value,
+				AtAge: x.Age.Value,
+				SpouseId: x.DeceasedSpouseId.Value
 			)
 		);
 	}

@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using WebApp.AspNetCore.Shared;
-using WebApp.CivilRegistration.Domain.People.Entities;
 using WebApp.CivilRegistration.Domain.People.ValueObjects;
+using WebApp.CivilRegistration.Domain.Registrations;
 using WebApp.CivilRegistration.Infrastructure.Persistence;
 
 namespace WebApp.CivilRegistration.People;
@@ -13,25 +13,25 @@ internal sealed class GetCurrentMaritalStatus(ApplicationDbContext dbContext) : 
 {
 	public sealed record Response(MaritalStatusDto MaritalStatus);
 
-	private async Task<Result<Person, NotFound>> GetPersonAsync(
+	// Everybody has at least the event of being registered.
+	private async Task<Result<CivilRegistrationEvent, NotFound>> GetLatestEventAsync(
 		PersonId id,
 		CancellationToken cancellationToken
 	)
 	{
-		var person = await dbContext
-			.People.AsNoTracking()
-			.Include(x => x.MaritalStateMachine)
-			.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+		var row = await dbContext
+			.Events.AsNoTracking()
+			.Where(x => x.PersonIds.Contains(id.Value))
+			.OrderByDescending(x => x.Sequence)
+			.FirstOrDefaultAsync(cancellationToken);
 
-		return person is null ? new NotFound() : person;
+		return row is null ? new NotFound() : row.Event;
 	}
 
 	public Task<Result<Response, NotFound>> Handle(PersonId id, CancellationToken cancellationToken)
 	{
-		return GetPersonAsync(id, cancellationToken)
-			.Map(x => new Response(
-				MaritalStatus: MaritalStatusDto.From(x.MaritalStateMachine.CurrentState)
-			));
+		return GetLatestEventAsync(id, cancellationToken)
+			.Map(x => new Response(MaritalStatus: MaritalStatusDto.From(x, id)));
 	}
 
 	public static void Map(IEndpointRouteBuilder endpoints)

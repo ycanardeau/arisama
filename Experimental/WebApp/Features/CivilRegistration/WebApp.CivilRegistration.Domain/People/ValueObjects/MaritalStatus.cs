@@ -1,28 +1,13 @@
 using System.Text.Json.Serialization;
-using WebApp.CivilRegistration.Domain.DeathCertificates.ValueObjects;
-using WebApp.CivilRegistration.Domain.DivorceCertificates.ValueObjects;
 using WebApp.CivilRegistration.Domain.MarriageCertificates.ValueObjects;
-using WebApp.CivilRegistration.Domain.People.Entities;
 using WebApp.CivilRegistration.Domain.People.Transitions;
 
 namespace WebApp.CivilRegistration.Domain.People.ValueObjects;
 
-internal sealed record MarriageInformation(
-	MarriageCertificateId MarriageCertificateId,
-	Age MarriedAtAge,
-	PersonId MarriedWithId
-);
-
-internal sealed record DivorceInformation(
-	DivorceCertificateId DivorceCertificateId,
-	Age DivorcedAtAge,
-	PersonId DivorcedFromId
-);
-
-internal sealed record WidowhoodInformation(Age WidowedAtAge, PersonId WidowedFromId);
-
-internal sealed record DeathInformation(DeathCertificateId DeathCertificateId, Age DeceasedAtAge);
-
+/// <summary>
+/// Only what the next decision needs. How a person got here, with whom and at what age, is in
+/// the events.
+/// </summary>
 [GenerateMatch]
 [JsonDerivedType(typeof(Single), typeDiscriminator: nameof(Single))]
 [JsonDerivedType(typeof(Married), typeDiscriminator: nameof(Married))]
@@ -33,26 +18,16 @@ internal closed record MaritalStatus
 {
 	private MaritalStatus() { }
 
-	public sealed record Single() : MaritalStatus, ICanDecease, ICanMarry;
+	public sealed record Single : MaritalStatus, ICanDecease, ICanMarry;
 
-	public sealed record Married(MarriageInformation MarriageInformation)
+	public sealed record Married(MarriageCertificateId MarriageCertificateId, PersonId SpouseId)
 		: MaritalStatus,
-			IHasMarriageInformation,
 			ICanDecease,
-			ICanDivorce,
-			ICanBecomeWidowed;
+			ICanDivorce;
 
-	public sealed record Divorced(
-		MarriageInformation MarriageInformation,
-		DivorceInformation DivorceInformation
-	) : MaritalStatus, IHasMarriageInformation, IHasDivorceInformation, ICanDecease, ICanMarry;
+	public sealed record Divorced : MaritalStatus, ICanDecease, ICanMarry;
 
-	public sealed record Widowed(
-		MarriageInformation MarriageInformation,
-		WidowhoodInformation WidowhoodInformation
-	) : MaritalStatus, IHasMarriageInformation, IHasWidowhoodInformation, ICanDecease, ICanMarry;
+	public sealed record Widowed : MaritalStatus, ICanDecease, ICanMarry;
 
-	public sealed record Deceased(DeathInformation DeathInformation)
-		: MaritalStatus,
-			IHasDeathInformation;
+	public sealed record Deceased : MaritalStatus;
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Metadata;
+using WebApp.Shared.Errors;
 
 namespace WebApp.AspNetCore.Shared;
 
@@ -16,14 +17,17 @@ public sealed class ApiResult<T, TError>(Result<T, TError> result)
 	private static ProblemHttpResult Problem(TError error)
 	{
 		var reason = Reasons.GetReason(error);
+		var extensions = new Dictionary<string, object?>
+		{
+			[ApiProblemDetails.CodeKey] = Reasons.GetCode(reason),
+		};
 
-		return TypedResults.Problem(
-			statusCode: Reasons.GetStatus(reason),
-			extensions: new Dictionary<string, object?>
-			{
-				[ApiProblemDetails.CodeKey] = Reasons.GetCode(reason),
-			}
-		);
+		if (error is IHasItemErrors { ItemErrors: { Count: > 0 } itemErrors })
+		{
+			extensions[ApiProblemDetails.ErrorsKey] = itemErrors;
+		}
+
+		return TypedResults.Problem(statusCode: Reasons.GetStatus(reason), extensions: extensions);
 	}
 
 	public Task ExecuteAsync(HttpContext httpContext)

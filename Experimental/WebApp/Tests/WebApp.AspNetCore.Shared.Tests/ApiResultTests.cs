@@ -26,6 +26,10 @@ public class ApiResultTests
 		public sealed record Missing : Outer;
 	}
 
+	[Status(400)]
+	private sealed record InvalidItems(IReadOnlyDictionary<string, string[]> ItemErrors)
+		: IHasItemErrors;
+
 	private static async Task<(int Status, JsonElement Body)> ExecuteAsync<TError>(
 		Result<string, TError> result
 	)
@@ -71,6 +75,34 @@ public class ApiResultTests
 
 		status.Should().Be(200);
 		body.GetString().Should().Be("value");
+	}
+
+	[Fact]
+	public async Task ExecuteAsync_WithItemErrors_AnswersThemByItem()
+	{
+		var (status, body) = await ExecuteAsync<InvalidItems>(
+			new InvalidItems(
+				new Dictionary<string, string[]> { ["witnesses[0].name"] = ["Required."] }
+			)
+		);
+
+		status.Should().Be(400);
+		body.GetProperty(ApiProblemDetails.CodeKey).GetString().Should().Be("invalidItems");
+		body.GetProperty(ApiProblemDetails.ErrorsKey)
+			.GetProperty("witnesses[0].name")[0]
+			.GetString()
+			.Should()
+			.Be("Required.");
+	}
+
+	[Fact]
+	public async Task ExecuteAsync_WithoutItemErrors_LeavesThemOut()
+	{
+		var (_, body) = await ExecuteAsync<InvalidItems>(
+			new InvalidItems(new Dictionary<string, string[]>())
+		);
+
+		body.TryGetProperty(ApiProblemDetails.ErrorsKey, out _).Should().BeFalse();
 	}
 
 	[Fact]

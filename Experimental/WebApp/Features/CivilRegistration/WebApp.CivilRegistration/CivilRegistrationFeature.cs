@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using WebApp.AspNetCore.Shared;
 using WebApp.CivilRegistration.Infrastructure;
@@ -14,6 +15,8 @@ public sealed partial class CivilRegistrationFeature : IFeature
 	public static void AddServices(IHostApplicationBuilder builder)
 	{
 		CivilRegistrationInfrastructure.AddInfrastructure(builder);
+
+		builder.Services.TryAddSingleton(TimeProvider.System);
 
 		// Last, so a registration of the feature's own (such as a typed HttpClient) wins.
 		AddHandlers(builder.Services);

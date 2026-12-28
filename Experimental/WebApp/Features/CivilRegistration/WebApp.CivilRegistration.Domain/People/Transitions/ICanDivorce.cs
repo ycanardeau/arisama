@@ -1,35 +1,9 @@
-using WebApp.CivilRegistration.Domain.People.Entities;
-using WebApp.CivilRegistration.Domain.People.Errors;
-using WebApp.CivilRegistration.Domain.People.ValueObjects;
+using WebApp.CivilRegistration.Domain.MarriageCertificates.ValueObjects;
 
 namespace WebApp.CivilRegistration.Domain.People.Transitions;
 
+/// <summary>A status that a person can divorce from, with the marriage it would end.</summary>
 internal interface ICanDivorce
-	: IMaritalTransition<DivorceCommand, MaritalStatus.Divorced, InvalidMaritalState>,
-		IHasMarriageInformation
 {
-	Result<MaritalStatus.Divorced, InvalidMaritalState> IMaritalTransition<
-		DivorceCommand,
-		MaritalStatus.Divorced,
-		InvalidMaritalState
-	>.Execute(MaritalStateMachine stateMachine, DivorceCommand command)
-	{
-		// The certificate can be of an earlier marriage that has already ended.
-		if (
-			MarriageInformation.MarriageCertificateId
-			!= command.DivorceCertificate.MarriageCertificate.Id
-		)
-		{
-			return new InvalidMaritalState();
-		}
-
-		return new MaritalStatus.Divorced(
-			MarriageInformation,
-			DivorceInformation: new(
-				DivorceCertificateId: command.DivorceCertificate.Id,
-				DivorcedAtAge: stateMachine.Person.Age,
-				DivorcedFromId: MarriageInformation.MarriedWithId
-			)
-		);
-	}
+	MarriageCertificateId MarriageCertificateId { get; }
 }

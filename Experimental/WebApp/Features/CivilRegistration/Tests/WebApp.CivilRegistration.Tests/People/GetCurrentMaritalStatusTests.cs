@@ -1,3 +1,4 @@
+using WebApp.CivilRegistration.Domain.MarriageCertificates.ValueObjects;
 using WebApp.CivilRegistration.People;
 
 namespace WebApp.CivilRegistration.Tests.People;
@@ -16,7 +17,7 @@ public class GetCurrentMaritalStatusTests
 	}
 
 	[Fact]
-	public async Task Handle_WhenMarried_ReturnsOnlyTheLatestState()
+	public async Task Handle_WhenMarried_ReturnsOnlyTheLatestStatus()
 	{
 		var name = TestDb.NewName();
 		var marriage = await TestDb.SeedMarriageAsync(name);
@@ -29,14 +30,16 @@ public class GetCurrentMaritalStatusTests
 		result
 			.ValueOrThrow()
 			.MaritalStatus.Should()
-			.Be(
-				new MaritalStatusDto.Married(
-					new MarriageInformationDto(
-						MarriageCertificateId: marriage.Id.Value,
-						MarriedAtAge: 30,
-						MarriedWithId: marriage.WifeId.Value
-					)
-				)
+			.BeOfType<MaritalStatusDto.Married>()
+			.Which.Should()
+			.BeEquivalentTo(
+				new
+				{
+					MarriageCertificateId = marriage.Id.Value,
+					AtAge = 30,
+					SpouseId = marriage.WifeId.Value,
+					SurnameOf = Spouse.Husband,
+				}
 			);
 	}
 }

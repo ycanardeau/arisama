@@ -1,33 +1,35 @@
 using WebApp.CivilRegistration.Domain.People.Entities;
 using WebApp.CivilRegistration.Domain.People.ValueObjects;
+using WebApp.CivilRegistration.Domain.Registrations;
 
 namespace WebApp.CivilRegistration.People;
 
-internal sealed record MaritalStateMachineDto(int Version, MaritalStatusDto[] States)
-{
-	public static MaritalStateMachineDto From(MaritalStateMachine value)
-	{
-		return new MaritalStateMachineDto(
-			Version: value.Version.Value,
-			States: [.. value.States.Select(MaritalStatusDto.From)]
-		);
-	}
-}
-
+/// <param name="MaritalStatus">The last of the history.</param>
+/// <param name="History">Every status the person has had, oldest first.</param>
 internal sealed record PersonDto(
 	Guid Id,
+	string Name,
 	ApiGender Gender,
 	int Age,
-	MaritalStateMachineDto MaritalStateMachine
+	Guid? ParentsMarriageCertificateId,
+	MaritalStatusDto MaritalStatus,
+	MaritalStatusDto[] History
 )
 {
-	public static PersonDto From(Person value)
+	/// <param name="value">The person.</param>
+	/// <param name="events">The person's own, oldest first.</param>
+	public static PersonDto From(Person value, IEnumerable<CivilRegistrationEvent> events)
 	{
+		var history = events.Select(x => MaritalStatusDto.From(x, value.Id)).ToArray();
+
 		return new PersonDto(
 			Id: value.Id.Value,
+			Name: value.Name,
 			Gender: value.Gender.Match(Male: _ => ApiGender.Male, Female: _ => ApiGender.Female),
 			Age: value.Age.Value,
-			MaritalStateMachine: MaritalStateMachineDto.From(value.MaritalStateMachine)
+			ParentsMarriageCertificateId: value.ParentsMarriageCertificateId?.Value,
+			MaritalStatus: history[^1],
+			History: history
 		);
 	}
 }
